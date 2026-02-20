@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guía – WhatsApp Cloud API + n8n</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f0d;
+    --card: #111a15;
+    --border: #1e3028;
+    --accent: #25d366;
+    --accent2: #128c7e;
+    --accent3: #075e54;
+    --warn: #fbbf24;
+    --text: #e2e8f0;
+    --muted: #5a7a6a;
+    --done: #34d399;
+    --radius: 14px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  header {
+    position: relative;
+    padding: 60px 24px 40px;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  header::before {
+    content: '';
+    position: absolute;
+    top: -80px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 300px;
+    background: radial-gradient(ellipse, rgba(37,211,102,0.13) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid rgba(37,211,102,0.35);
+    padding: 4px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, #fff 0%, #25d366 50%, #128c7e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-weight: 300;
+    max-width: 560px;
+    margin: 0 auto 36px;
+  }
+
+  .prereqs {
+    max-width: 700px;
+    margin: 0 auto 32px;
+    padding: 0 24px;
+  }
+
+  .prereqs-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+
+  .prereqs-box h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .prereqs-box ul { list-style: none; }
+  .prereqs-box ul li {
+    font-size: 13px;
+    color: #8aaa96;
+    padding: 3px 0 3px 18px;
+    position: relative;
+  }
+  .prereqs-box ul li::before {
+    content: '✓';
+    position: absolute; left: 0;
+    color: var(--accent);
+    font-weight: bold;
+  }
+
+  .progress-wrap {
+    max-width: 700px;
+    margin: 0 auto 16px;
+    padding: 0 24px;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+
+  .progress-label { font-family: 'DM Mono', monospace; color: var(--muted); }
+  .progress-pct { font-family: 'Syne', sans-serif; font-weight: 700; color: var(--accent); }
+
+  .progress-bar-bg {
+    height: 6px;
+    background: var(--border);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 100px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+
+  main {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .phase {
+    margin: 40px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .phase-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .phase h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .phase-line { flex: 1; height: 1px; background: var(--border); }
+
+  .ph1 .phase-dot { background: #25d366; }
+  .ph2 .phase-dot { background: #128c7e; }
+  .ph3 .phase-dot { background: #fbbf24; }
+  .ph4 .phase-dot { background: #60a5fa; }
+  .ph5 .phase-dot { background: #f472b6; }
+  .ph6 .phase-dot { background: #a78bfa; }
+  .ph7 .phase-dot { background: #fb923c; }
+  .ph8 .phase-dot { background: #34d399; }
+
+  .step-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .step-card.completed {
+    border-color: rgba(52,211,153,0.3);
+    background: rgba(52,211,153,0.03);
+  }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 20px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s;
+  }
+
+  .step-header:hover { background: rgba(255,255,255,0.02); }
+
+  .check-box {
+    width: 22px; height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.25s;
+    cursor: pointer;
+  }
+
+  .check-box.checked { background: var(--done); border-color: var(--done); }
+  .check-box svg { display: none; }
+  .check-box.checked svg { display: block; }
+
+  .step-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+    min-width: 28px;
+  }
+
+  .step-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    flex: 1;
+    transition: color 0.3s;
+  }
+
+  .completed .step-title { color: var(--done); }
+
+  .chevron {
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: transform 0.3s;
+  }
+
+  .step-card.open .chevron { transform: rotate(180deg); }
+
+  .step-body {
+    display: none;
+    padding: 0 20px 20px 64px;
+    animation: fadeIn 0.25s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-card.open .step-body { display: block; }
+
+  .step-body p { color: #8aaa96; font-size: 14px; margin-bottom: 10px; }
+
+  .step-body ul { list-style: none; margin: 10px 0; }
+
+  .step-body ul li {
+    font-size: 14px;
+    color: #9ab8a8;
+    padding: 4px 0 4px 20px;
+    position: relative;
+  }
+
+  .step-body ul li::before {
+    content: '›';
+    position: absolute; left: 4px;
+    color: var(--accent);
+    font-weight: bold;
+  }
+
+  code {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    background: rgba(37,211,102,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(37,211,102,0.2);
+    border-radius: 5px;
+    padding: 2px 7px;
+  }
+
+  .tip {
+    background: rgba(37,211,102,0.07);
+    border: 1px solid rgba(37,211,102,0.2);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #6aaa80;
+    margin-top: 12px;
+  }
+  .tip strong { color: var(--accent); }
+
+  .warn-box {
+    background: rgba(251,191,36,0.07);
+    border: 1px solid rgba(251,191,36,0.25);
+    border-left: 3px solid var(--warn);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #b8963a;
+    margin-top: 12px;
+  }
+  .warn-box strong { color: var(--warn); }
+
+  .danger-box {
+    background: rgba(251,113,133,0.07);
+    border: 1px solid rgba(251,113,133,0.25);
+    border-left: 3px solid #fb7185;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #b87a82;
+    margin-top: 12px;
+  }
+  .danger-box strong { color: #fb7185; }
+
+  .info-box {
+    background: rgba(96,165,250,0.07);
+    border: 1px solid rgba(96,165,250,0.25);
+    border-left: 3px solid #60a5fa;
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #7a9ab8;
+    margin-top: 12px;
+  }
+  .info-box strong { color: #60a5fa; }
+
+  .data-table {
+    background: #070e0a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 12px 0;
+  }
+
+  .data-table-header {
+    padding: 9px 14px;
+    background: #111a15;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-row {
+    display: grid;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-row:last-child { border-bottom: none; }
+
+  .data-key {
+    padding: 9px 14px;
+    background: #0d1710;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+  }
+
+  .data-val {
+    padding: 9px 14px;
+    color: #9ab8a8;
+  }
+
+  .data-val.copiable {
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    user-select: all;
+    cursor: text;
+  }
+
+  .link-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #070e0a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 8px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: #60a5fa;
+    text-decoration: none;
+    transition: border-color 0.2s;
+  }
+  .link-box:hover { border-color: #60a5fa; }
+  .link-box span { color: var(--muted); font-size: 11px; }
+
+  /* Resources section */
+  .resources-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .resource-link {
+    background: #070e0a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #60a5fa;
+    text-decoration: none;
+    transition: border-color 0.2s;
+    display: block;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .resource-link:hover { border-color: #60a5fa; }
+  .resource-link .res-title { color: #9ab8a8; font-size: 11px; margin-bottom: 3px; font-family: 'DM Sans', sans-serif; }
+
+  #done-banner {
+    display: none;
+    background: linear-gradient(135deg, rgba(37,211,102,0.1), rgba(18,140,126,0.1));
+    border: 1px solid rgba(37,211,102,0.35);
+    border-radius: var(--radius);
+    padding: 32px 24px;
+    text-align: center;
+    margin-top: 32px;
+    animation: fadeIn 0.5s ease;
+  }
+
+  #done-banner .emoji { font-size: 40px; margin-bottom: 12px; }
+  #done-banner h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  #done-banner p { color: var(--muted); font-size: 14px; }
+
+  .reset-btn {
+    display: block;
+    margin: 24px auto 0;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 8px 20px;
+    border-radius: 100px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 100px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Guía Interactiva · Skool Premium</div>
+  <h1>WhatsApp Cloud API<br>+ n8n</h1>
+  <p class="subtitle">Desde cero hasta tener tu agente de IA respondiendo mensajes de WhatsApp en producción.</p>
+</header>
+
+<div class="prereqs">
+  <div class="prereqs-box">
+    <h3>✅ Antes de empezar — Ten estos elementos listos</h3>
+    <ul>
+      <li>Cuenta de Facebook personal (para crear cuenta de desarrollador)</li>
+      <li>Número de teléfono que pueda recibir SMS o llamadas (verificación)</li>
+      <li>Acceso a n8n Cloud o self-hosted con URL pública HTTPS</li>
+      <li>Tarjeta de crédito o débito válida (facturación de Meta)</li>
+      <li>Información de tu negocio: nombre legal, dirección, sitio web</li>
+    </ul>
+  </div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-header">
+    <span class="progress-label">Progreso general</span>
+    <span class="progress-pct" id="pct">0%</span>
+  </div>
+  <div class="progress-bar-bg">
+    <div class="progress-bar-fill" id="bar"></div>
+  </div>
+</div>
+
+<main>
+
+  <!-- ═══ FASE 1: CUENTA DE DESARROLLADOR DE META ═══ -->
+  <div class="phase ph1">
+    <div class="phase-dot"></div>
+    <h2>Fase 1 — Cuenta de Desarrollador de Meta</h2>
+    <div class="phase-line"></div>
+  </div>
+
+  <div class="step-card" data-id="1">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">01</span>
+      <span class="step-title">Crear cuenta de desarrollador en Meta</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <ul>
+        <li>Ve a <code>https://developers.facebook.com</code></li>
+        <li>Haz clic en <code>Getting Started</code> en la esquina superior derecha</li>
+        <li>Si ya ves <code>My Apps</code>, salta al Paso 2 directamente</li>
+        <li>Inicia sesión con tu cuenta de <strong>Facebook personal</strong></li>
+        <li>Acepta los términos y condiciones de desarrollador</li>
+        <li>Ingresa tu número para verificación → espera el código SMS → pégalo</li>
+        <li>Selecciona tu ocupación (ej: <code>Developer</code> o <code>Business Owner</code>)</li>
+        <li>Haz clic en <code>Complete Registration</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══ FASE 2: BUSINESS PORTFOLIO (META BUSINESS SUITE) ═══ -->
+  <div class="phase ph2">
+    <div class="phase-dot"></div>
+    <h2>Fase 2 — Business Portfolio (Meta Business Suite)</h2>
+    <div class="phase-line"></div>
+  </div>
+
+  <div class="step-card" data-id="2">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">02</span>
+      <span class="step-title">Crear el Business Portfolio</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <div class="danger-box"><strong>⚠️ Obligatorio:</strong> Sin Business Portfolio no puedes usar WhatsApp Cloud API.</div>
+      <ul style="margin-top:12px;">
+        <li>Ve a <code>https://business.facebook.com</code></li>
+        <li>Si no tienes cuenta, haz clic en <code>Create an account</code></li>
+        <li>Ingresa: nombre del negocio, tu nombre completo y un correo empresarial</li>
+        <li>Haz clic en <code>Submit</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step-card" data-id="3">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">03</span>
+      <span class="step-title">Completar información del negocio</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <ul>
+        <li>Dentro de Business Suite → ícono de engranaje ⚙️ → <code>Business Settings</code></li>
+        <li>En el menú lateral → <code>Business Info</code></li>
+        <li>Completa todos los campos: nombre legal, dirección, teléfono, sitio web</li>
+        <li>Confirma que tu usuario esté como <strong>Admin</strong> del negocio</li>
+      </ul>
+      <div class="tip"><strong>💡 Guarda el ID de tu Business Portfolio</strong> — lo encuentras en la URL o en Business Info. Lo necesitarás más adelante.</div>
+    </div>
+  </div>
+
+  <!-- ═══ FASE 3: CREAR LA APLICACIÓN DE META ═══ -->
+  <div class="phase ph3">
+    <div class="phase-dot"></div>
+    <h2>Fase 3 — Crear la Aplicación de Meta</h2>
+    <div class="phase-line"></div>
+  </div>
+
+  <div class="step-card" data-id="4">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">04</span>
+      <span class="step-title">Crear la app y agregar WhatsApp</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <ul>
+        <li>Ve a <code>https://developers.facebook.com/apps/</code> → haz clic en <code>Create App</code></li>
+        <li>En "¿Qué quieres que haga tu app?" → selecciona <code>Other</code> → <code>Next</code></li>
+        <li>Tipo de app → selecciona <code>Business</code> → <code>Next</code></li>
+        <li>Completa los detalles:</li>
+      </ul>
+
+      <div class="data-table">
+        <div class="data-row" style="grid-template-columns:150px 1fr;">
+          <div class="data-key">App name</div>
+          <div class="data-val">Nombre descriptivo, ej: <em>Mi Agente WhatsApp</em></div>
+        </div>
+        <div class="data-row" style="grid-template-columns:150px 1fr;">
+          <div class="data-key">Contact email</div>
+          <div class="data-val">Tu correo de contacto</div>
+        </div>
+        <div class="data-row" style="grid-template-columns:150px 1fr;">
+          <div class="data-key">Business portfolio</div>
+          <div class="data-val">Selecciona el que creaste en la Fase 2</div>
+        </div>
+      </div>
+
+      <ul>
+        <li>Haz clic en <code>Create App</code> → confirma con tu contraseña de Facebook</li>
+        <li>En el dashboard → sección <strong>Add products</strong> → busca <code>WhatsApp</code> → <code>Set up</code></li>
+        <li>Acepta los términos de WhatsApp Cloud API</li>
+      </ul>
+      <div class="warn-box"><strong>💾 Guarda estos datos</strong> desde App Settings → Basic:<br><br>
+        • <strong>App ID</strong>: lo necesitarás para OAuth en n8n<br>
+        • <strong>App Secret</strong>: también para OAuth (clic en "Show" para verlo)
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ FASE 4: REGISTRAR NÚMERO DE WHATSAPP ═══ -->
+  <div class="phase ph4">
+    <div class="phase-dot"></div>
+    <h2>Fase 4 — Registrar Número de WhatsApp</h2>
+    <div class="phase-line"></div>
+  </div>
+
+  <div class="step-card" data-id="5">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">05</span>
+      <span class="step-title">Crear la WhatsApp Business Account (WABA)</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <ul>
+        <li>Ve al menú lateral → <code>WhatsApp</code> → <code>API Setup</code></li>
+        <li>En el wizard → selecciona <code>Create a new WhatsApp Business Account</code></li>
+        <li>Dale un nombre descriptivo, ej: <em>WABA Principal</em> o el nombre de tu empresa</li>
+        <li>Haz clic en <code>Continue</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step-card" data-id="6">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">06</span>
+      <span class="step-title">Agregar y verificar tu número de teléfono</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <div class="warn-box"><strong>⚠️ Si tu número ya está en WhatsApp:</strong><br>
+        • <strong>WhatsApp personal:</strong> Necesitas desregistrar la cuenta antes de usarlo en Cloud API.<br>
+        • <strong>WhatsApp Business App:</strong> Existe la opción de "coexistencia" — revisa la documentación de Meta.<br>
+        • <strong>Recomendación:</strong> Si no estás seguro, usa un número nuevo para evitar complicaciones.
+      </div>
+      <ul style="margin-top:12px;">
+        <li>En la sección <code>Add phone number</code> → haz clic en <code>Add phone number</code></li>
+        <li>Ingresa tu número con código de país (ej: <code>+57</code> Colombia, <code>+52</code> México)</li>
+        <li>Elige método de verificación: <code>SMS</code> o <code>Voice call</code></li>
+        <li>Ingresa el código de 6 dígitos que recibas</li>
+        <li>Completa el Business Profile: Display Name, Category y Description</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step-card" data-id="7">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">07</span>
+      <span class="step-title">Guardar los 4 IDs importantes</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <p>Guarda estos 4 datos ahora — los necesitarás para configurar n8n.</p>
+
+      <div class="data-table">
+        <div class="data-table-header">Datos clave — dónde encontrarlos</div>
+        <div class="data-row" style="grid-template-columns:160px 1fr;">
+          <div class="data-key">Phone Number ID</div>
+          <div class="data-val">WhatsApp → API Setup → Step 1, debajo de tu número</div>
+        </div>
+        <div class="data-row" style="grid-template-columns:160px 1fr;">
+          <div class="data-key">WABA ID</div>
+          <div class="data-val">WhatsApp → API Setup → "WhatsApp Business Account ID"</div>
+        </div>
+        <div class="data-row" style="grid-template-columns:160px 1fr;">
+          <div class="data-key">App ID</div>
+          <div class="data-val">App Settings → Basic → App ID</div>
+        </div>
+        <div class="data-row" style="grid-template-columns:160px 1fr;">
+          <div class="data-key">App Secret</div>
+          <div class="data-val">App Settings → Basic → App Secret (clic en "Show")</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ FASE 5: MODO LIVE Y MÉTODO DE PAGO ═══ -->
+  <div class="phase ph5">
+    <div class="phase-dot"></div>
+    <h2>Fase 5 — Modo Live y Método de Pago</h2>
+    <div class="phase-line"></div>
+  </div>
+
+  <div class="step-card" data-id="8">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">08</span>
+      <span class="step-title">Agregar política de privacidad y activar modo Live</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <ul>
+        <li>Ve a tu app → menú lateral → <code>App Settings</code> → <code>Basic</code></li>
+        <li>Completa el campo <code>Privacy Policy URL</code> (usa tu sitio web o un generador gratuito)</li>
+        <li>Haz clic en <code>Save Changes</code></li>
+        <li>En la parte superior de la página verás el toggle <code>App Mode: Development</code></li>
+        <li>Haz clic en el toggle para cambiar a <code>Live</code> → confirma el cambio</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step-card" data-id="9">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">09</span>
+      <span class="step-title">Configurar método de pago</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <div class="warn-box"><strong>⚠️ Sin método de pago</strong> no podrás enviar mensajes fuera de la ventana de 24 horas ni usar templates.</div>
+      <ul style="margin-top:12px;">
+        <li>Ve a <code>https://business.facebook.com/billing</code></li>
+        <li>Haz clic en <code>Add Payment Method</code> → ingresa los datos de tu tarjeta → guarda</li>
+        <li>Ve a Business Settings → <code>Accounts</code> → <code>WhatsApp Accounts</code></li>
+        <li>Selecciona tu WABA → busca <code>Payment Settings</code> → asocia el método de pago</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══ FASE 6: TOKEN DE ACCESO PERMANENTE ═══ -->
+  <div class="phase ph5">
+    <div class="phase-dot"></div>
+    <h2>Fase 6 — Token de Acceso Permanente</h2>
+    <div class="phase-line"></div>
+  </div>
+
+  <div class="step-card" data-id="10">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">10</span>
+      <span class="step-title">Crear el System User</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <div class="danger-box"><strong>🔑 Crítico:</strong> El token temporal de "API Setup" expira en 24 horas. Para producción NECESITAS un token permanente usando System Users.</div>
+      <ul style="margin-top:12px;">
+        <li>Ve a <code>https://business.facebook.com/settings</code></li>
+        <li>Menú lateral → <code>Users</code> → <code>System Users</code></li>
+        <li>Haz clic en <code>Add</code></li>
+        <li>System username: ej. <code>n8n_whatsapp_integration</code></li>
+        <li>System user role: <code>Admin</code></li>
+        <li>Haz clic en <code>Create System User</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step-card" data-id="11">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">11</span>
+      <span class="step-title">Asignar la app y el WABA al System User</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <p><strong>Asignar la App:</strong></p>
+      <ul>
+        <li>Con el System User seleccionado → <code>Assign Assets</code></li>
+        <li>Panel lateral → <code>Apps</code> → selecciona tu app</li>
+        <li>Activa el toggle <code>Full control</code> → <code>Assign assets</code></li>
+      </ul>
+      <p style="margin-top:12px;"><strong>Asignar el WABA:</strong></p>
+      <ul>
+        <li>Business Settings → <code>Accounts</code> → <code>WhatsApp Accounts</code></li>
+        <li>Selecciona tu WABA → sección <code>People</code> → <code>Add People</code></li>
+        <li>Selecciona tu System User → activa <code>Full Control Access</code> → <code>Assign</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step-card" data-id="12">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">12</span>
+      <span class="step-title">Generar el token permanente</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <ul>
+        <li>Regresa a <code>Users</code> → <code>System Users</code> → selecciona tu System User</li>
+        <li>Haz clic en <code>Generate New Token</code></li>
+        <li>Select App: tu app de WhatsApp</li>
+        <li>Token expiration: <code>Never</code></li>
+        <li>Haz clic en <code>Next</code> y marca estos 3 permisos:</li>
+      </ul>
+
+      <div class="data-table" style="margin:10px 0;">
+        <div class="data-row" style="grid-template-columns:1fr;">
+          <div class="data-val" style="display:flex;align-items:center;gap:10px;"><span style="color:var(--accent);">✓</span> <code>whatsapp_business_messaging</code> — enviar/recibir mensajes</div>
+        </div>
+        <div class="data-row" style="grid-template-columns:1fr;">
+          <div class="data-val" style="display:flex;align-items:center;gap:10px;"><span style="color:var(--accent);">✓</span> <code>whatsapp_business_management</code> — gestionar la cuenta</div>
+        </div>
+        <div class="data-row" style="grid-template-columns:1fr;">
+          <div class="data-val" style="display:flex;align-items:center;gap:10px;"><span style="color:var(--accent);">✓</span> <code>business_management</code> — administrar assets y templates</div>
+        </div>
+      </div>
+
+      <ul>
+        <li>Haz clic en <code>Generate Token</code></li>
+        <li>⚠️ <strong>¡Copia el token inmediatamente!</strong> Solo se muestra una vez</li>
+      </ul>
+      <div class="tip"><strong>✅ Verificación:</strong> Ve a <code>https://developers.facebook.com/tools/debug/accesstoken/</code> → pega tu token → haz clic en Debug. Deberías ver <strong>Expires: Never</strong> y los 3 permisos.</div>
+    </div>
+  </div>
+
+  <!-- ═══ FASE 7: CONFIGURAR N8N PARA ENVIAR Y RECIBIR ═══ -->
+  <div class="phase ph7">
+    <div class="phase-dot"></div>
+    <h2>Fase 7 — Configurar n8n para Enviar y Recibir</h2>
+    <div class="phase-line"></div>
+  </div>
+
+  <div class="step-card" data-id="13">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">13</span>
+      <span class="step-title">Crear credencial API Key en n8n (para enviar)</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <ul>
+        <li>Abre n8n → <code>Settings</code> → <code>Credentials</code> → <code>Add Credential</code></li>
+        <li>Busca y selecciona <code>WhatsApp Business Cloud</code></li>
+        <li>Completa los campos:</li>
+      </ul>
+      <div class="data-table" style="margin:10px 0;">
+        <div class="data-row" style="grid-template-columns:170px 1fr;">
+          <div class="data-key">Access Token</div>
+          <div class="data-val">Pega el token permanente del Paso 10</div>
+        </div>
+        <div class="data-row" style="grid-template-columns:170px 1fr;">
+          <div class="data-key">Business Account ID</div>
+          <div class="data-val">Pega tu WABA ID del Paso 7</div>
+        </div>
+      </div>
+      <ul>
+        <li>Dale un nombre descriptivo, ej: <code>WhatsApp API Production</code> → <code>Save</code></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step-card" data-id="14">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">14</span>
+      <span class="step-title">Crear workflow de prueba para ENVIAR mensajes</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <ul>
+        <li>Crea un nuevo workflow → agrega un nodo <code>Manual Trigger</code></li>
+        <li>Agrega un nodo <code>WhatsApp Business Cloud</code></li>
+        <li>Configura el nodo:</li>
+      </ul>
+      <div class="data-table" style="margin:10px 0;">
+        <div class="data-row" style="grid-template-columns:170px 1fr;">
+          <div class="data-key">Credential</div>
+          <div class="data-val">Selecciona la credencial que creaste</div>
+        </div>
+        <div class="data-row" style="grid-template-columns:170px 1fr;">
+          <div class="data-key">Operation</div>
+          <div class="data-val"><code>Send Message</code></div>
+        </div>
+        <div class="data-row" style="grid-template-columns:170px 1fr;">
+          <div class="data-key">Phone Number ID</div>
+          <div class="data-val">Selecciona del dropdown o pega el ID</div>
+        </div>
+        <div class="data-row" style="grid-template-columns:170px 1fr;">
+          <div class="data-key">Recipient</div>
+          <div class="data-val">Tu número personal en formato internacional, ej: <code>573001234567</code></div>
+        </div>
+        <div class="data-row" style="grid-template-columns:170px 1fr;">
+          <div class="data-key">Text</div>
+          <div class="data-val">¡Hola! Esta es una prueba desde n8n</div>
+        </div>
+      </div>
+      <ul>
+        <li>Haz clic en <code>Execute Workflow</code></li>
+        <li>Verifica que recibas el mensaje en tu WhatsApp personal ✅</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step-card" data-id="15">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">15</span>
+      <span class="step-title">Crear credencial OAuth2 en n8n (para recibir)</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <div class="info-box"><strong>ℹ️ Nota:</strong> El WhatsApp Trigger usa OAuth2 — es una credencial diferente a la API Key del paso anterior.</div>
+      <ul style="margin-top:12px;">
+        <li>Ve a <code>Settings</code> → <code>Credentials</code> → <code>Add Credential</code></li>
+        <li>Busca <code>WhatsApp Business Cloud OAuth2 API</code></li>
+        <li>Completa los campos:</li>
+      </ul>
+      <div class="data-table" style="margin:10px 0;">
+        <div class="data-row" style="grid-template-columns:130px 1fr;">
+          <div class="data-key">Client ID</div>
+          <div class="data-val">Tu App ID de Meta (App Settings → Basic)</div>
+        </div>
+        <div class="data-row" style="grid-template-columns:130px 1fr;">
+          <div class="data-key">Client Secret</div>
+          <div class="data-val">Tu App Secret de Meta (clic en "Show")</div>
+        </div>
+      </div>
+      <ul>
+        <li>Haz clic en <code>Connect my account</code> → autoriza los permisos → guarda</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step-card" data-id="16">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">16</span>
+      <span class="step-title">Configurar el webhook para RECIBIR mensajes</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <div class="danger-box"><strong>⚠️ Limitación importante:</strong> WhatsApp solo permite UN webhook por app. Si usas la URL de prueba, la de producción dejará de funcionar y viceversa.</div>
+      <ul style="margin-top:12px;">
+        <li>Crea un nuevo workflow → agrega el nodo <code>WhatsApp Trigger</code></li>
+        <li>Credential: selecciona la credencial OAuth2 → Updates: <code>Messages</code></li>
+        <li>Copia la <strong>Production URL</strong> del nodo (algo como <code>https://tu-n8n.com/webhook/…</code>)</li>
+        <li>Si el webhook no se configura automáticamente, hazlo manualmente:</li>
+        <li style="padding-left:36px;">→ Ve a tu app en Meta → <code>WhatsApp</code> → <code>Configuration</code> → <code>Webhook</code> → <code>Edit</code></li>
+        <li style="padding-left:36px;">→ Callback URL: pega la Production URL de n8n</li>
+        <li style="padding-left:36px;">→ Verify Token: usa el node ID del WhatsApp Trigger (encuéntralo exportando el workflow como JSON)</li>
+        <li style="padding-left:36px;">→ <strong>Activa el workflow en n8n ANTES</strong> de hacer clic en "Verify and Save"</li>
+        <li>En <strong>Webhook fields</strong> → <code>Manage</code> → suscríbete a <code>messages</code> (obligatorio) → guarda</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ═══ FASE 8: PROBAR EL SISTEMA COMPLETO ═══ -->
+  <div class="phase ph8">
+    <div class="phase-dot"></div>
+    <h2>Fase 8 — Probar el Sistema Completo</h2>
+    <div class="phase-line"></div>
+  </div>
+
+  <div class="step-card" data-id="17">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">17</span>
+      <span class="step-title">Probar recepción y crear respuesta automática</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <p><strong>Prueba de recepción:</strong></p>
+      <ul>
+        <li>Asegúrate de que el workflow esté <strong>Activo</strong></li>
+        <li>Desde <strong>otro teléfono</strong> (no el que registraste), envía un mensaje a tu número</li>
+        <li>En n8n → <code>Executions</code> → deberías ver una nueva ejecución con los datos del mensaje ✅</li>
+      </ul>
+
+      <p style="margin-top:14px;"><strong>Crear respuesta automática:</strong></p>
+      <ul>
+        <li>Agrega un nodo <code>WhatsApp Business Cloud</code> después del trigger</li>
+        <li>Credential: tu credencial API Key</li>
+        <li>Operation: <code>Send Message</code></li>
+        <li>Recipient — usa esta expresión:</li>
+      </ul>
+
+      <div style="background:#070e0a;border:1px solid var(--border);border-radius:7px;padding:10px 14px;margin:10px 0;font-family:'DM Mono',monospace;font-size:12px;color:var(--accent);user-select:all;">
+        {{ $json.entry[0].changes[0].value.messages[0].from }}
+      </div>
+
+      <ul>
+        <li>Text: <em>"¡Hola! Recibí tu mensaje. Soy un bot de prueba."</em></li>
+        <li>Guarda y activa el workflow → ¡prueba enviando un mensaje desde otro teléfono!</li>
+      </ul>
+      <div class="tip"><strong>✅ Si recibes la respuesta automática</strong>, tu agente está funcionando correctamente de punta a punta.</div>
+    </div>
+  </div>
+
+  <div class="step-card" data-id="18">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">18</span>
+      <span class="step-title">Conceptos clave y solución de problemas comunes</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <p><strong>La ventana de 24 horas:</strong></p>
+      <ul>
+        <li><strong>Dentro de 24h:</strong> Puedes responder con texto libre sin restricciones</li>
+        <li><strong>Fuera de 24h:</strong> Solo puedes enviar Message Templates pre-aprobados por Meta</li>
+      </ul>
+
+      <p style="margin-top:14px;"><strong>Errores comunes y soluciones:</strong></p>
+
+      <div class="data-table" style="margin:10px 0;">
+        <div class="data-table-header">Solución de problemas</div>
+        <div class="data-row" style="grid-template-columns:1fr;">
+          <div class="data-val">
+            <span style="color:#fb7185;">❌ Webhook no recibe mensajes</span><br>
+            <span style="color:#6aaa80;font-size:13px;">→ Verifica que el workflow esté Activo · Solo hay un webhook por app · Verifica suscripción a "messages" · Si es self-hosted, la URL debe ser HTTPS pública</span>
+          </div>
+        </div>
+        <div class="data-row" style="grid-template-columns:1fr;">
+          <div class="data-val">
+            <span style="color:#fb7185;">❌ Token expiró / Error de autenticación</span><br>
+            <span style="color:#6aaa80;font-size:13px;">→ Estás usando el token temporal (expira en 24h) · Genera un token permanente con System Users (Paso 8-10)</span>
+          </div>
+        </div>
+        <div class="data-row" style="grid-template-columns:1fr;">
+          <div class="data-val">
+            <span style="color:#fb7185;">❌ No puedo enviar mensajes / Error 131047</span><br>
+            <span style="color:#6aaa80;font-size:13px;">→ Ventana de 24h expirada, usa un Message Template · Verifica método de pago · Verifica que la app esté en modo Live</span>
+          </div>
+        </div>
+        <div class="data-row" style="grid-template-columns:1fr;">
+          <div class="data-val">
+            <span style="color:#fb7185;">❌ Número aparece como "Pending"</span><br>
+            <span style="color:#6aaa80;font-size:13px;">→ Completa la verificación del negocio · Configura el método de pago · El Display Name debe cumplir políticas de Meta</span>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin-top:14px;"><strong>Recursos útiles:</strong></p>
+      <div class="resources-grid">
+        <a class="resource-link" href="https://business.facebook.com" target="_blank">
+          <div class="res-title">Meta Business Suite</div>
+          business.facebook.com
+        </a>
+        <a class="resource-link" href="https://developers.facebook.com/apps/" target="_blank">
+          <div class="res-title">Dashboard de Apps</div>
+          developers.facebook.com/apps
+        </a>
+        <a class="resource-link" href="https://developers.facebook.com/tools/debug/accesstoken/" target="_blank">
+          <div class="res-title">Debug Access Token</div>
+          developers.facebook.com/tools
+        </a>
+        <a class="resource-link" href="https://developers.facebook.com/docs/whatsapp/pricing/" target="_blank">
+          <div class="res-title">Precios WhatsApp API</div>
+          developers.facebook.com/docs
+        </a>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══ FASE 9: VERIFICACIÓN Y APP REVIEW ═══ -->
+  <div class="phase ph3">
+    <div class="phase-dot"></div>
+    <h2>Fase 9 — Verificación y App Review</h2>
+    <div class="phase-line"></div>
+  </div>
+
+
+
+  <div class="step-card" data-id="19">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">19</span>
+      <span class="step-title">Verificar tu negocio en Meta</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+      <p>La verificación del negocio es necesaria para:</p>
+      <ul>
+        <li>Aumentar los límites de mensajes diarios</li>
+        <li>Obtener la <strong>insignia verde</strong> (cuenta verificada)</li>
+        <li>Acceder a funcionalidades avanzadas de la API</li>
+      </ul>
+
+      <p style="margin-top:14px;"><strong>Si tu número aparece como "Pending"</strong>, puede ser porque Meta está revisando tu Display Name o necesita verificación adicional.</p>
+
+      <p style="margin-top:12px;"><strong>Pasos para verificar:</strong></p>
+      <ul>
+        <li>Ve a <code>https://business.facebook.com/settings</code></li>
+        <li>Menú lateral → <code>Security Center</code> o <code>Business Info</code></li>
+        <li>Haz clic en <code>Start Verification</code> o <code>Verify Business</code></li>
+        <li>Proporciona los documentos requeridos (varían por país):</li>
+      </ul>
+
+      <div style="background:#070e0a;border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin:10px 0;font-size:13px;color:#9ab8a8;line-height:2.1;">
+        📄 Documento de registro de empresa (RUT, NIT, RFC, etc.)<br>
+        📄 Factura de servicios a nombre de la empresa<br>
+        📄 Extracto bancario empresarial<br>
+        📄 Documentos que prueben: nombre legal, dirección y teléfono
+      </div>
+
+      <div class="warn-box"><strong>⏱ Tiempo de aprobación:</strong> Hasta 14 días hábiles. En la práctica suele ser más rápido, pero planifica para el peor caso.</div>
+
+      <p style="margin-top:14px;"><strong>Reglas para el Display Name:</strong></p>
+      <ul>
+        <li>Debe coincidir con el nombre legal de tu negocio</li>
+        <li>No puede contener las palabras "WhatsApp", "Meta" o "Facebook"</li>
+        <li>No puede ser genérico como "Tienda Online"</li>
+        <li>Debe estar visible en tu sitio web o redes sociales</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="step-card" data-id="20">
+    <div class="step-header">
+      <div class="check-box"><svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1" stroke="#0d0f14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <span class="step-num">20</span>
+      <span class="step-title">App Review para ofrecer WhatsApp a terceros</span>
+      <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="step-body">
+
+      <div class="data-table" style="margin-bottom:14px;">
+        <div class="data-table-header">¿Necesitas App Review?</div>
+        <div class="data-row" style="grid-template-columns:1fr 1fr;">
+          <div class="data-key" style="background:#0a1a10;color:var(--accent);font-size:13px;padding:12px 14px;">✅ Para tu propio negocio</div>
+          <div class="data-val" style="font-size:13px;">Operas con tus propios assets (WABA, número, templates) y tu token de System User. <strong>No necesitas App Review.</strong></div>
+        </div>
+        <div class="data-row" style="grid-template-columns:1fr 1fr;">
+          <div class="data-key" style="background:#1a0a10;color:#fb7185;font-size:13px;padding:12px 14px;">⚠️ Para ofrecer el servicio a terceros</div>
+          <div class="data-val" style="font-size:13px;">Si eres Tech Provider o Solution Provider que gestiona WhatsApp para otros negocios, <strong>sí necesitas App Review.</strong></div>
+        </div>
+      </div>
+
+      <p><strong>Si necesitas App Review, el proceso incluye:</strong></p>
+      <ul>
+        <li>Demostrar cómo usarás la API (caso de uso detallado)</li>
+        <li>Posiblemente grabar un video mostrando el flujo completo</li>
+        <li>Cumplir requisitos adicionales de seguridad y compliance</li>
+      </ul>
+
+      <div class="tip"><strong>📖 Documentación completa:</strong> <code>https://developers.facebook.com/docs/app-review</code></div>
+    </div>
+  </div>
+
+  <!-- DONE BANNER -->
+  <div id="done-banner">
+    <div class="emoji">💬</div>
+    <h3>¡WhatsApp Cloud API activo!</h3>
+    <p>Completaste los 20 pasos. Tu agente de n8n ya puede enviar y recibir mensajes de WhatsApp en producción.</p>
+  </div>
+
+  <button class="reset-btn">↺ Reiniciar progreso</button>
+
+</main>
+
+<script>
+  var TOTAL = 20;
+
+  function getState() {
+    try { var s = localStorage.getItem('whatsapp_progress'); return s ? JSON.parse(s) : {}; }
+    catch(e) { return {}; }
+  }
+
+  function saveState(state) {
+    try { localStorage.setItem('whatsapp_progress', JSON.stringify(state)); } catch(e) {}
+  }
+
+  function updateProgress() {
+    var state = getState();
+    var done = Object.keys(state).filter(function(k){ return state[k]; }).length;
+    var pct = Math.round((done / TOTAL) * 100);
+    document.getElementById('bar').style.width = pct + '%';
+    document.getElementById('pct').textContent = pct + '%';
+    document.getElementById('done-banner').style.display = (done === TOTAL) ? 'block' : 'none';
+  }
+
+  function restoreState() {
+    var state = getState();
+    document.querySelectorAll('.step-card').forEach(function(card) {
+      if (state[card.dataset.id]) {
+        card.classList.add('completed');
+        card.querySelector('.check-box').classList.add('checked');
+      }
+    });
+    updateProgress();
+  }
+
+  document.addEventListener('click', function(e) {
+    var box = e.target.closest('.check-box');
+    if (box) {
+      e.stopPropagation();
+      var card = box.closest('.step-card');
+      var state = getState();
+      var isChecked = box.classList.toggle('checked');
+      card.classList.toggle('completed', isChecked);
+      state[card.dataset.id] = isChecked;
+      saveState(state);
+      updateProgress();
+      return;
+    }
+    var header = e.target.closest('.step-header');
+    if (header) {
+      var card = header.closest('.step-card');
+      var isOpen = card.classList.contains('open');
+      document.querySelectorAll('.step-card.open').forEach(function(c) { c.classList.remove('open'); });
+      if (!isOpen) card.classList.add('open');
+      return;
+    }
+    if (e.target.closest('.reset-btn')) {
+      if (!confirm('¿Seguro que quieres reiniciar todo el progreso?')) return;
+      try { localStorage.removeItem('whatsapp_progress'); } catch(e) {}
+      document.querySelectorAll('.step-card').forEach(function(c) {
+        c.classList.remove('completed', 'open');
+        c.querySelector('.check-box').classList.remove('checked');
+      });
+      updateProgress();
+    }
+  });
+
+  restoreState();
+</script>
+</body>
+</html>
